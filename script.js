@@ -297,8 +297,21 @@ if (numberBtn) {
 
     if (!data) return;
 
-    if (data.success) {
+    const hasResults =
+      data.success === true ||
+      data.status === true ||
+      data.status === 'success' ||
+      (Array.isArray(data.results) && data.results.length > 0) ||
+      (Array.isArray(data.result) && data.result.length > 0) ||
+      (Array.isArray(data.data) && data.data.length > 0) ||
+      (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) ||
+      (!data.error && !data.message && data.success !== false && (data.name || data.mobile || data.number || data.operator || data.carrier));
+
+    if (hasResults) {
       const results = Array.isArray(data.results) ? data.results
+                    : Array.isArray(data.result) ? data.result
+                    : data.result ? [data.result]
+                    : Array.isArray(data.data) ? data.data
                     : data.data ? [data.data]
                     : [data];
 
@@ -449,8 +462,21 @@ if (emailBtn) {
 
     if (!data) return;
 
-    if (data.success) {
+    const hasResults =
+      data.success === true ||
+      data.status === true ||
+      data.status === 'success' ||
+      (Array.isArray(data.results) && data.results.length > 0) ||
+      (Array.isArray(data.result) && data.result.length > 0) ||
+      (Array.isArray(data.data) && data.data.length > 0) ||
+      (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) ||
+      (!data.error && !data.message && data.success !== false && (data.name || data.mobile || data.number || data.operator || data.carrier));
+
+    if (hasResults) {
       const results = Array.isArray(data.results) ? data.results
+                    : Array.isArray(data.result) ? data.result
+                    : data.result ? [data.result]
+                    : Array.isArray(data.data) ? data.data
                     : data.data ? [data.data]
                     : [data];
 

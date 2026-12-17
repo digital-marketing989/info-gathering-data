@@ -5,7 +5,8 @@ const app = express();
 
 const API_KEY = process.env.API_KEY || 'danish-nfs';
 const AADHAR_API = process.env.AADHAR_API || 'https://ftosint.world/api/aadhar';
-const NUMBER_API = process.env.NUMBER_API || 'https://ftosint.world/api/number';
+const NUMBER_API = process.env.NUMBER_API || 'https://botxhere-osint.onrender.com/search';
+const NUMBER_API_KEY = process.env.NUMBER_API_KEY || 'toxic';
 const EMAIL_API = process.env.EMAIL_API || 'https://ftosint.world/api/email';
 
 // Middleware
@@ -53,18 +54,29 @@ async function apiFetch(url) {
             fetchFn = require('node-fetch');
         }
     }
-    const res = await fetchFn(url, {
-        headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-        }
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    let res;
+    try {
+        res = await fetchFn(url, {
+            signal: controller.signal,
+            headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            }
+        });
+    } finally {
+        clearTimeout(timeout);
+    }
     const text = await res.text();
-    console.log(`[API] ${url.split('?')[0]} → ${text.substring(0, 120)}`);
+    console.log(`[API] ${url.split('?')[0]} (${res.status}) → ${text.substring(0, 120)}`);
     try {
         const parsed = JSON.parse(text);
         return sanitizeData(parsed);
     } catch {
+        if (!res.ok) {
+            return { success: false, message: `Upstream API error (HTTP ${res.status})` };
+        }
         const cleanText = text.replace(/@?ftgamer2/gi, '');
         return { success: false, message: 'Invalid API response', raw: cleanText };
     }
@@ -102,7 +114,10 @@ router.post('/number', async (req, res) => {
     if (!num || !/^\d{10}$/.test(num))
         return res.status(400).json({ success: false, message: 'Enter a valid 10-digit mobile number.' });
     try {
-        const data = await apiFetch(`${NUMBER_API}?key=${API_KEY}&num=${num}`);
+        const numberUrl = new URL(NUMBER_API);
+        numberUrl.searchParams.set('mobile', num);
+        numberUrl.searchParams.set('api_key', NUMBER_API_KEY);
+        const data = await apiFetch(numberUrl.toString());
         res.json(data);
     } catch (e) {
         console.error('Number API Error:', e.message);
